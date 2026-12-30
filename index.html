@@ -552,6 +552,14 @@
   .site-footer strong { color: #fff; }
   .footer-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 </style>
+<!-- Google Analytics 4 (يعمل تلقائياً عند توفر إنترنت، ولا يؤثر على العمل أوفلاين) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-EE3L8CB95E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-EE3L8CB95E');
+</script>
 </head>
 <body>
 
@@ -1003,6 +1011,7 @@ function openDeepExplain(qid) {
       <div class="deep-result">${esc(d.result)}</div>
     </div>
   `;
+  trackEvent("open_deep_explain", { subject_id: currentSubject.id, question_id: qid });
   document.getElementById("deep-modal").classList.remove("hidden");
   pushNavState("deep_" + qid);
 }
@@ -1091,6 +1100,14 @@ function startExamTimerTick() {
 
 function getSubjectById(id) {
   return SUBJECTS.find(s => s.id === id) || null;
+}
+
+function trackEvent(name, params) {
+  try {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params || {});
+    }
+  } catch (e) {}
 }
 
 // === عرض الصفحة الرئيسية (قائمة المواد) ===
@@ -1247,6 +1264,7 @@ function openSubject(subjectId, restoreState = true, forceTab = null) {
   renderChapterProgress();
   const targetTab = forceTab || (restoreState ? (ls.tab || "study") : "study");
   switchTab(targetTab, restoreState);
+  trackEvent("open_subject", { subject_id: s.id, subject_title: s.title });
   pushNavState("subj_" + s.id);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1655,6 +1673,7 @@ function startExamWithQuestions(qList, scopeLabel, timerMins = 0, oneByOne = fal
   document.getElementById("exam-setup").classList.add("hidden");
   document.getElementById("exam-result").classList.add("hidden");
   document.getElementById("exam-active").classList.remove("hidden");
+  trackEvent("start_exam", { subject_id: currentSubject.id, scope: scopeLabel, question_count: qList.length, timer_mins: Number(timerMins) || 0 });
   startExamTimerTick();
   renderActiveExam();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1822,6 +1841,7 @@ function finishExam() {
     pct,
     wrongIds
   };
+  trackEvent("finish_exam", { subject_id: currentSubject.id, scope: activeExam.scopeLabel, score: score, total: total, pct: pct });
   sp.examHistory.unshift(record);
   if (sp.examHistory.length > 50) sp.examHistory = sp.examHistory.slice(0, 50);
   saveProgress();
@@ -2249,6 +2269,17 @@ window.addEventListener("popstate", () => {
     lastExitBackTs = now;
     showToast("اسحب أو اضغط رجوع مرة أخرى للخروج");
     pushNavState("home_guard");
+  }
+});
+
+document.addEventListener("click", (ev) => {
+  const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+  if (!a) return;
+  const href = a.getAttribute("href") || "";
+  if (href.includes("wa.me/")) {
+    trackEvent("click_whatsapp", { link_url: href });
+  } else if (href.includes("whatsapp.com/channel/")) {
+    trackEvent("click_channel", { link_url: href });
   }
 });
 
