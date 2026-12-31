@@ -1430,6 +1430,27 @@ function gradeRecitation(q, studentText) {
 }
 
 // === مشغل تسجيل صوت + تصحيح ذكي + إرسال فوري تلقائي (بدون أي كتابة أو زرار إضافي) ===
+function sendReciteAudioToProxy(payload) {
+  try {
+    if (!TG_PROXY_URL) return Promise.resolve({ ok: false });
+    return fetch(TG_PROXY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    })
+      .then(r => r.text())
+      .then(t => {
+        try { return JSON.parse(t); } catch (e) { return { ok: true, graded: false }; }
+      })
+      .catch(() => {
+        // احتياطي لو المتصفح منع قراءة الرد — ابعت الفويس بدون انتظار
+        return sendToTelegram(payload).then(ok => ({ ok, graded: false }));
+      });
+  } catch (e) {
+    return Promise.resolve({ ok: false });
+  }
+}
+
 function attachAutoVoiceRecite(opts) {
   const {
     filePrefix,
@@ -1441,18 +1462,6 @@ function attachAutoVoiceRecite(opts) {
   } = opts;
 
   let finalizedOnce = false;
-  let finalChunks = "";
-  let capturedTranscript = "";
-  let audioReady = false;
-  let expectingAudio = false;
-  let fallbackTimer = null;
-
-  const triggerComplete = () => {
-    if (finalizedOnce) return;
-    finalizedOnce = true;
-    if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
-    onComplete((capturedTranscript || finalChunks).trim(), pendingReciteAudio);
-  };
 
   const finishRecording = () => {
     if (!isRecitingVoice) return;
@@ -1461,22 +1470,13 @@ function attachAutoVoiceRecite(opts) {
     micBtn.textContent = "🎤 ابدأ التسميع بالصوت";
     micHint.style.color = "var(--primary)";
     micHint.textContent = "جاري تحليل صوتك وتصحيحه تلقائياً...";
+    liveBox.textContent = "لحظة واحدة... بنسمع إجابتك ونصححها ⏳";
+    liveBox.classList.add("empty");
 
-    if (reciteRecog) {
-      const r = reciteRecog;
-      reciteRecog = null;
-      try { r.onend = null; r.stop(); } catch (e) {}
-    }
     if (reciteMediaRecorder && reciteMediaRecorder.state !== "inactive") {
-      expectingAudio = true;
-      try { reciteMediaRecorder.stop(); } catch (e) { expectingAudio = false; }
+      try { reciteMediaRecorder.stop(); } catch (e) { releaseReciteStream(); }
     } else {
       releaseReciteStream();
-    }
-    if (expectingAudio && !audioReady) {
-      fallbackTimer = setTimeout(triggerComplete, 1400);
-    } else {
-      setTimeout(triggerComplete, 350);
     }
   };
 
@@ -1485,137 +1485,72 @@ function attachAutoVoiceRecite(opts) {
       finishRecording();
       return;
     }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      micHint.style.color = "var(--danger)";
+      micHint.textContent = "متصفحك مش بيدعم تسجيل الصوت هنا — افتح المنصة من رابط الموقع الرسمي على Chrome أو Safari.";
+      return;
+    }
     finalizedOnce = false;
-    finalChunks = "";
-    capturedTranscript = "";
-    reciteLastTranscript = "";
-    audioReady = false;
-    expectingAudio = false;
     clearPendingReciteAudio();
-    liveBox.textContent = "جاري فتح المايك... اتكلم بوضوح 🎙️";
+    liveBox.textContent = "جاري فتح المايك... 🎙️";
     liveBox.classList.add("empty");
+    micHint.style.color = "var(--muted)";
+    micHint.textContent = "";
 
-    let startedSpeech = false;
-    let startedAudio = false;
-    let lastErrMsg = "";
-
-    // 1) تشغيل التعرف الصوتي أولاً (حتى لا يقفل MediaRecorder المايك على أندرويد)
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SR) {
-      try {
-        const rec = new SR();
-        rec.lang = "ar-EG";
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.maxAlternatives = 3;
-
-        rec.onstart = () => {
-          liveBox.textContent = "سامعك الآن... اتكلم بوضوح 🎙️";
-        };
-        rec.onresult = (ev) => {
-          let interim = "";
-          let builtFinal = "";
-          for (let i = 0; i < ev.results.length; i++) {
-            const txt = ev.results[i][0].transcript || "";
-            if (ev.results[i].isFinal) builtFinal += txt + " ";
-            else interim += txt + " ";
-          }
-          if (builtFinal.trim()) finalChunks = builtFinal.trim();
-          const combined = (finalChunks + " " + interim).trim();
-          if (combined) {
-            capturedTranscript = combined;
-            reciteLastTranscript = combined;
-            liveBox.textContent = combined;
-            liveBox.classList.remove("empty");
-          }
-        };
-        rec.onerror = (ev) => {
-          const code = (ev && ev.error) || "";
-          if (code === "not-allowed" || code === "service-not-allowed") {
-            lastErrMsg = "اسمح للميكروفون من إعدادات المتصفح (أيقونة القفل بجانب الرابط).";
-          } else if (code === "no-speech") {
-            lastErrMsg = "ما سمعناش صوت واضح — قرّب المايك واتكلم بصوت أعلى.";
-          } else if (code === "network") {
-            lastErrMsg = "تحويل الصوت لنص بيحتاج اتصال إنترنت شغّال.";
-          } else if (code === "audio-capture") {
-            lastErrMsg = "تأكد إن المايك غير مستخدم في تطبيق تاني.";
-          }
-          if (lastErrMsg) {
-            micHint.style.color = "var(--danger)";
-            micHint.textContent = lastErrMsg;
-          }
-        };
-        rec.onend = () => {
-          // على أندرويد Chrome ممكن الجلسة تقفل لوحدها وسط الكلام — أعد فتحها طالما الطالب لسه مسجّل
-          if (isRecitingVoice && reciteRecog === rec) {
-            try { rec.start(); } catch (e) {}
-          }
-        };
-        rec.start();
-        reciteRecog = rec;
-        startedSpeech = true;
-      } catch (e) {}
-    }
-
-    // 2) تشغيل تسجيل الفويس (MediaRecorder) بعد ما التعرف الصوتي يبدأ
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== "undefined") {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        reciteAudioStream = stream;
-        const mime = pickSupportedAudioMime();
-        const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-        reciteAudioChunks = [];
-        mr.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) reciteAudioChunks.push(ev.data);
-        };
-        mr.onstop = async () => {
-          const finalMime = mr.mimeType || mime || "audio/webm";
-          const ext = finalMime.includes("ogg") ? "ogg" : (finalMime.includes("mp4") ? "m4a" : "webm");
-          const blob = new Blob(reciteAudioChunks, { type: finalMime });
-          releaseReciteStream();
-          if (blob.size > 400) {
-            try {
-              const b64 = await blobToBase64(blob);
-              const objUrl = URL.createObjectURL(blob);
-              pendingReciteAudio = {
-                base64: b64,
-                mimeType: finalMime,
-                filename: `${filePrefix}.${ext}`,
-                isVoice: finalMime.includes("ogg"),
-                objectUrl: objUrl
-              };
-              audioWrap.innerHTML = `<audio class="recite-audio-preview" controls src="${objUrl}"></audio>`;
-              audioWrap.classList.remove("hidden");
-            } catch (e) {}
-          }
-          audioReady = true;
-          if (!isRecitingVoice) triggerComplete();
-        };
-        mr.start();
-        reciteMediaRecorder = mr;
-        startedAudio = true;
-      } catch (err) {
-        // لو Android رفض مشاركة المايك مع MediaRecorder، خلى SpeechRecognition شغّال لوحده للتصحيح!
-        if (!startedSpeech) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      reciteAudioStream = stream;
+      const mime = pickSupportedAudioMime();
+      const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      reciteAudioChunks = [];
+      mr.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) reciteAudioChunks.push(ev.data);
+      };
+      mr.onstop = async () => {
+        const finalMime = mr.mimeType || mime || "audio/webm";
+        const ext = finalMime.includes("ogg") ? "ogg" : (finalMime.includes("mp4") ? "m4a" : "webm");
+        const blob = new Blob(reciteAudioChunks, { type: finalMime });
+        releaseReciteStream();
+        if (finalizedOnce) return;
+        finalizedOnce = true;
+        if (blob.size < 400) {
           micHint.style.color = "var(--danger)";
-          const isHttp = location.protocol !== "https:" && location.hostname !== "localhost";
-          micHint.textContent = isHttp
-            ? "المايك محتاج يشتغل من رابط الموقع الرسمي (HTTPS / GitHub Pages) مش من معاينة ملف."
-            : "اسمح للميكروفون في المتصفح (أيقونة القفل بجانب الرابط) وجرّب تاني.";
+          micHint.textContent = "التسجيل كان قصير جداً أو مفيش صوت — حاول تاني.";
+          liveBox.textContent = "اضغط المايك وابدأ الكلام...";
+          return;
         }
-      }
-    }
-
-    if (startedSpeech || startedAudio) {
+        try {
+          const b64 = await blobToBase64(blob);
+          const objUrl = URL.createObjectURL(blob);
+          pendingReciteAudio = {
+            base64: b64,
+            mimeType: finalMime,
+            filename: `${filePrefix}.${ext}`,
+            isVoice: finalMime.includes("ogg"),
+            objectUrl: objUrl
+          };
+          audioWrap.innerHTML = `<audio class="recite-audio-preview" controls src="${objUrl}"></audio>`;
+          audioWrap.classList.remove("hidden");
+          onComplete("", pendingReciteAudio);
+        } catch (e) {
+          micHint.style.color = "var(--danger)";
+          micHint.textContent = "حصلت مشكلة في حفظ الصوت — حاول تاني.";
+        }
+      };
+      mr.start();
+      reciteMediaRecorder = mr;
       isRecitingVoice = true;
       micBtn.classList.add("is-recording");
       micBtn.textContent = "⏹ خلصت تسميع (إيقاف وتصحيح)";
-      if (!lastErrMsg) {
-        micHint.style.color = "var(--muted)";
-        micHint.textContent = startedSpeech
-          ? "اتكلم بوضوح — كلامك هيظهر فوراً وتقدر تضغط إيقاف للتصحيح."
-          : "جاري تسجيل الفويس فقط (متصفحك مش بيدعم تحويل الصوت لنص — استخدم Chrome).";
-      }
+      liveBox.textContent = "سامعك الآن... اتكلم بوضوح 🎙️";
+      micHint.style.color = "var(--muted)";
+      micHint.textContent = "سجّل بصوتك — أول ما تضغط إيقاف التطبيق هيسمعك ويصححلك تلقائياً!";
+    } catch (err) {
+      micHint.style.color = "var(--danger)";
+      const isHttp = location.protocol !== "https:" && location.hostname !== "localhost";
+      micHint.textContent = isHttp
+        ? "المايك محتاج يشتغل من رابط الموقع الرسمي (HTTPS / GitHub Pages) مش من معاينة ملف."
+        : "اسمح للميكروفون من أيقونة القفل بجانب رابط الموقع وجرّب تاني.";
     }
   };
 }
@@ -1719,61 +1654,52 @@ function openDeepExplain(qid) {
   attachAutoVoiceRecite({
     filePrefix: `recite_q${q.id}`,
     micBtn, micHint, liveBox, audioWrap,
-    onComplete: (ans, audioObj) => {
-      const hasAudio = !!audioObj;
-      if (!ans && !hasAudio) {
-        micHint.style.color = "var(--danger)";
-        micHint.textContent = "ما سمعناش صوت واضح — اضغط المايك وحاول تاني.";
-        return;
-      }
+    onComplete: async (_ans, audioObj) => {
+      if (!audioObj) return;
       const prof = PROGRESS.profile || {};
-      const reportLines = [
+      const caption = [
         `🎤 تسميع مسألة حسابية (#${q.id})`,
         `👤 الطالب: ${prof.name || "غير مسجل"}`,
         `🎂 العمر: ${prof.age || "-"} | 📞 التليفون: ${prof.phone || "-"}`,
         `📚 المسألة: ${d.title}`,
         `⚡ القانون المختصر: ${shortF}`
-      ];
+      ].join("\n");
+
+      const resp = await sendReciteAudioToProxy({
+        audioBase64: audioObj.base64,
+        audioMimeType: audioObj.mimeType,
+        audioFilename: audioObj.filename,
+        isVoice: audioObj.isVoice,
+        caption: caption.slice(0, 1000),
+        aiGrade: true,
+        reciteMode: "calc",
+        targetTitle: d.title,
+        targetAnswer: shortF,
+        targetFull: d.formula || "",
+        targetResult: d.result || ""
+      });
+
       let resultHtml = "";
-      if (ans) {
-        const res = gradeRecitation(q, ans);
-        const cls = res.pct >= 75 ? "recite-score-good" : (res.pct >= 45 ? "recite-score-mid" : "recite-score-low");
-        const msg = res.pct >= 75 ? "ممتاز! فاهم وحافظ القانون المختصر صح 🌟"
-          : (res.pct >= 45 ? "كويس جداً! راجع النقاط الناقصة بالأسفل 👍"
-          : "محتاج تراجع القانون المختصر تاني — شوف الحل تحت وجرّب تسمّع مرة تانية 💪");
-        const okHtml = res.matched.length ? `<div style="font-weight:800;color:var(--success);font-size:13.5px;">✅ اللي قلته صح (${res.matched.length}):</div><ul class="recite-list">${res.matched.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-        const missHtml = res.missed.length ? `<div style="font-weight:800;color:var(--danger);font-size:13.5px;">❌ اللي نسيته أو غلطت فيه (${res.missed.length}):</div><ul class="recite-list">${res.missed.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+      if (resp && resp.graded && typeof resp.pct === "number") {
+        const cls = resp.pct >= 75 ? "recite-score-good" : (resp.pct >= 45 ? "recite-score-mid" : "recite-score-low");
+        const matched = Array.isArray(resp.matched) ? resp.matched : [];
+        const missed = Array.isArray(resp.missed) ? resp.missed : [];
+        const okHtml = matched.length ? `<div style="font-weight:800;color:var(--success);font-size:13.5px;">✅ اللي قلته صح (${matched.length}):</div><ul class="recite-list">${matched.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+        const missHtml = missed.length ? `<div style="font-weight:800;color:var(--danger);font-size:13.5px;">❌ اللي نسيته أو غلطت فيه (${missed.length}):</div><ul class="recite-list">${missed.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
         resultHtml = `
-          <span class="recite-score-pill ${cls}">نتيجة التسميع: ${res.score} / ${res.total} (${res.pct}%)</span>
-          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${msg}</div>
-          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">اللي سمعناه: «${esc(ans)}»</div>
+          <span class="recite-score-pill ${cls}">نتيجة التسميع: ${resp.score || 0} / ${resp.total || 0} (${resp.pct}%)</span>
+          ${resp.feedback ? `<div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${esc(resp.feedback)}</div>` : ""}
+          ${resp.transcript ? `<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">اللي سمعناه: «${esc(resp.transcript)}»</div>` : ""}
           ${okHtml}${missHtml}
           <div style="font-size:12px;color:var(--muted);margin-top:4px;">تم إظهار القانون والحل الكامل بالأسفل للمراجعة ✅</div>
         `;
-        reportLines.push(`📊 النتيجة التلقائية: ${res.score}/${res.total} (${res.pct}%)`);
-        reportLines.push(`🗣️ النص: ${ans.slice(0, 300)}`);
-        reportLines.push(`✅ صح: ${res.matched.join("، ") || "لا يوجد"}`);
-        reportLines.push(`❌ غلط/ناقص: ${res.missed.join("، ") || "لا يوجد"}`);
-        trackEvent("recite_graded", { subject_id: currentSubject.id, question_id: q.id, pct: res.pct });
+        trackEvent("recite_ai_graded", { subject_id: currentSubject.id, question_id: q.id, pct: resp.pct });
       } else {
         resultHtml = `
           <span class="recite-score-pill recite-score-mid">تم تسجيل صوتك 🎧</span>
-          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">المتصفح معرفش يفرّغ الكلام لنص المرة دي — جرّب تتكلم أوضح على Chrome عشان التطبيق يصححلك، وقارن صوتك بالقانون المختصر والحل بالأسفل.</div>
+          <div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">اسمع تسجيلك وقارنه بالقانون المختصر والحل الكامل بالأسفل.</div>
         `;
-        reportLines.push(`ℹ️ لم يتم تفريغ نص — تم إرسال الفويس الصوتي مباشرة.`);
         trackEvent("recite_voice_only", { subject_id: currentSubject.id, question_id: q.id });
-      }
-      const caption = reportLines.join("\n");
-      if (hasAudio) {
-        sendToTelegram({
-          audioBase64: audioObj.base64,
-          audioMimeType: audioObj.mimeType,
-          audioFilename: audioObj.filename,
-          isVoice: audioObj.isVoice,
-          caption: caption.slice(0, 1000)
-        });
-      } else {
-        sendToTelegram({ text: caption });
       }
       reciteRes.innerHTML = resultHtml;
       recitePanel.classList.add("hidden");
@@ -3100,7 +3026,7 @@ document.addEventListener("click", (ev) => {
 });
 
 // === ربط بوت تلجرام عبر Google Apps Script الآمن (التوكن مخفي في حساب جوجل فقط) ===
-const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycby3c27qS5Hx01suiaFa2C1B_UBK1uBQTFSxvP16q1_0WHDkpVCdbKn-xNFW7lTQbbsJ/exec";
+const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbx19aWtcfGcMD4i4uCxsdzSzw-kar0HiafN7cdkbBydyV88lO_7YvgH1Pjafmo5n4bZ/exec";
 let pendingPhotoData = null; // { base64, mimeType }
 
 function sendToTelegram(payload) {
@@ -3572,52 +3498,47 @@ function openGlossaryRecite(termId) {
   attachAutoVoiceRecite({
     filePrefix: `glossary_${item.id}`,
     micBtn, micHint, liveBox, audioWrap,
-    onComplete: (ans, audioObj) => {
-      const hasAudio = !!audioObj;
-      if (!ans && !hasAudio) {
-        micHint.style.color = "var(--danger)";
-        micHint.textContent = "ما سمعناش صوت واضح — اضغط المايك وحاول تاني.";
-        return;
-      }
+    onComplete: async (_ans, audioObj) => {
+      if (!audioObj) return;
       const prof = PROGRESS.profile || {};
-      const reportLines = [
+      const caption = [
         `📚 تسميع مصطلح محاسبي`,
         `🏷 المصطلح: ${item.term}`,
         `👤 الطالب: ${prof.name || "غير مسجل"} | 📞 ${prof.phone || "-"}`
-      ];
+      ].join("\n");
+
+      const resp = await sendReciteAudioToProxy({
+        audioBase64: audioObj.base64,
+        audioMimeType: audioObj.mimeType,
+        audioFilename: audioObj.filename,
+        isVoice: audioObj.isVoice,
+        caption: caption.slice(0, 1000),
+        aiGrade: true,
+        reciteMode: "glossary",
+        targetTitle: item.term,
+        targetAnswer: item.short_def,
+        targetFull: item.full_def || "",
+        targetKeywords: item.keywords || []
+      });
+
       let resultHtml = "";
-      if (ans) {
-        const res = gradeGlossaryTerm(item, ans);
-        const cls = res.pct >= 70 ? "recite-score-good" : (res.pct >= 40 ? "recite-score-mid" : "recite-score-low");
-        const okHtml = res.matched.length ? `<div style="font-weight:800;color:var(--success);font-size:13.5px;">✅ أفكار وكلمات صح (${res.matched.length}):</div><ul class="recite-list">${res.matched.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-        const missHtml = res.missed.length ? `<div style="font-weight:800;color:var(--danger);font-size:13.5px;">❌ أفكار ناقصة (${res.missed.length}):</div><ul class="recite-list">${res.missed.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+      if (resp && resp.graded && typeof resp.pct === "number") {
+        const cls = resp.pct >= 75 ? "recite-score-good" : (resp.pct >= 45 ? "recite-score-mid" : "recite-score-low");
+        const matched = Array.isArray(resp.matched) ? resp.matched : [];
+        const missed = Array.isArray(resp.missed) ? resp.missed : [];
+        const okHtml = matched.length ? `<div style="font-weight:800;color:var(--success);font-size:13.5px;">✅ أفكار وكلمات صح (${matched.length}):</div><ul class="recite-list">${matched.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+        const missHtml = missed.length ? `<div style="font-weight:800;color:var(--danger);font-size:13.5px;">❌ أفكار ناقصة (${missed.length}):</div><ul class="recite-list">${missed.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
         resultHtml = `
-          <span class="recite-score-pill ${cls}">نتيجة التسميع: ${res.score} / ${res.total} (${res.pct}%)</span>
-          <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">اللي سمعناه: «${esc(ans)}»</div>
+          <span class="recite-score-pill ${cls}">نتيجة التسميع: ${resp.score || 0} / ${resp.total || 0} (${resp.pct}%)</span>
+          ${resp.feedback ? `<div style="font-weight:700;font-size:13.5px;margin-bottom:6px;">${esc(resp.feedback)}</div>` : ""}
+          ${resp.transcript ? `<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">اللي سمعناه: «${esc(resp.transcript)}»</div>` : ""}
           ${okHtml}${missHtml}
           <div style="font-size:12px;color:var(--muted);margin-top:4px;">تم إظهار التعريف الكامل بالأسفل للمراجعة ✅</div>
         `;
-        reportLines.push(`📊 النتيجة التلقائية: ${res.score}/${res.total} (${res.pct}%)`);
-        reportLines.push(`🗣️ النص: ${ans.slice(0, 300)}`);
-        reportLines.push(`✅ صح: ${res.matched.join("، ") || "لا يوجد"}`);
-        reportLines.push(`❌ ناقص: ${res.missed.join("، ") || "لا يوجد"}`);
-        trackEvent("glossary_recite_graded", { term_id: item.id, pct: res.pct });
+        trackEvent("glossary_ai_graded", { term_id: item.id, pct: resp.pct });
       } else {
-        resultHtml = `<span class="recite-score-pill recite-score-mid">تم تسجيل صوتك 🎧</span><div style="font-weight:700;font-size:13.5px;">المتصفح معرفش يفرّغ الكلام لنص المرة دي — جرّب تتكلم أوضح على Chrome عشان التطبيق يصححلك، وقارن صوتك بالتعريف بالأسفل.</div>`;
-        reportLines.push(`ℹ️ لم يتم تفريغ نص — تم إرسال الفويس الصوتي مباشرة.`);
+        resultHtml = `<span class="recite-score-pill recite-score-mid">تم تسجيل صوتك 🎧</span><div style="font-weight:700;font-size:13.5px;">اسمع تسجيلك وقارنه بالتعريف الكامل بالأسفل.</div>`;
         trackEvent("glossary_recite_voice", { term_id: item.id });
-      }
-      const caption = reportLines.join("\n");
-      if (hasAudio) {
-        sendToTelegram({
-          audioBase64: audioObj.base64,
-          audioMimeType: audioObj.mimeType,
-          audioFilename: audioObj.filename,
-          isVoice: audioObj.isVoice,
-          caption: caption.slice(0, 1000)
-        });
-      } else {
-        sendToTelegram({ text: caption });
       }
       reciteRes.innerHTML = resultHtml;
       recitePanel.classList.add("hidden");
