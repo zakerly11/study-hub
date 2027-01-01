@@ -3710,6 +3710,7 @@ const OFFICIAL_EXAM_CFG = {
   title: "امتحان محاسبة رسمي (مبادئ المحاسبة المالية)",
   questionCount: 20,
   durationMins: 20,
+  fixedQids: [34, 35, 1, 76, 77, 46, 114, 96, 148, 129, 195, 196, 159, 207, 208, 238, 239, 240, 299, 279],
   openAtIso: "2027-01-01T19:00:00+02:00",
   closeAtIso: "2027-01-01T22:00:00+02:00"
 };
@@ -3742,11 +3743,17 @@ function startOfficialExam() {
   const subj = SUBJECTS.find(s => s.id === OFFICIAL_EXAM_CFG.subjectId);
   if (!subj) return;
   openSubject(subj.id, false, "exam");
-  const picked = shuffle(subj.questions).slice(0, OFFICIAL_EXAM_CFG.questionCount);
+  let picked;
+  if (Array.isArray(OFFICIAL_EXAM_CFG.fixedQids) && OFFICIAL_EXAM_CFG.fixedQids.length) {
+    const qMap = new Map(subj.questions.map(q => [q.id, q]));
+    picked = shuffle(OFFICIAL_EXAM_CFG.fixedQids.map(id => qMap.get(id)).filter(Boolean));
+  } else {
+    picked = shuffle(subj.questions).slice(0, OFFICIAL_EXAM_CFG.questionCount);
+  }
   const forceEndAt = Math.min(Date.now() + OFFICIAL_EXAM_CFG.durationMins * 60 * 1000, closeMs);
   startExamWithQuestions(
     picked,
-    "امتحان محاسبة رسمي (20 سؤال متلخبط)",
+    "امتحان محاسبة رسمي (20 سؤال موحّد)",
     OFFICIAL_EXAM_CFG.durationMins,
     false,
     { officialExamId: OFFICIAL_EXAM_CFG.id, forceEndAt }
@@ -3796,7 +3803,7 @@ function renderOfficialExamCard() {
       </div>
       <div class="official-meta">
         📅 اليوم الجمعة 1 يناير 2027 &nbsp;•&nbsp; ⏰ متاح من <strong>7:00 م</strong> إلى <strong>10:00 م</strong> (بتوقيت مصر)<br>
-        📝 <strong>20 سؤال عشوائي متلخبط</strong> من بنك الأسئلة &nbsp;•&nbsp; ⏱️ المدة: <strong>20 دقيقة</strong> &nbsp;•&nbsp; محاولة واحدة لكل طالب
+        📝 <strong>20 سؤال موحّد ومتلخبط الترتيب</strong> من الفصول الـ 8 &nbsp;•&nbsp; ⏱️ المدة: <strong>20 دقيقة</strong> &nbsp;•&nbsp; محاولة واحدة لكل طالب
       </div>
       ${subHtml}
       ${btnHtml}
