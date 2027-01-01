@@ -689,6 +689,123 @@
   .glossary-foot {
     margin-top: auto; padding-top: 4px; display: flex; justify-content: flex-end;
   }
+  /* Official Scheduled Exam Card */
+  .official-exam-card {
+    background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+    color: #fff; border-radius: 18px; padding: 18px 20px; margin-bottom: 18px;
+    box-shadow: 0 8px 24px rgba(15, 118, 110, 0.25);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .official-exam-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .official-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+    background: rgba(255,255,255,0.16); color: #fff;
+  }
+  .official-badge.open { background: #22c55e; color: #052e16; }
+  .official-badge.closed { background: #ef4444; color: #fff; }
+  .official-badge.done { background: #38bdf8; color: #082f49; }
+  .official-title { margin: 0; font-size: 18px; font-weight: 900; }
+  .official-meta { font-size: 13px; color: rgba(255,255,255,0.88); line-height: 1.6; }
+  .official-countdown {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(0,0,0,0.28); border-radius: 10px; padding: 6px 12px;
+    font-size: 15px; font-weight: 900; direction: ltr; display: inline-block;
+  }
+  .official-start-btn {
+    background: #fff; color: #0f172a; border: none; border-radius: 12px;
+    padding: 11px 18px; font-size: 14.5px; font-weight: 900; cursor: pointer;
+    width: fit-content; transition: transform 0.15s, opacity 0.15s;
+  }
+  .official-start-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .official-start-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  /* Hamburger Menu Button (Top-Left in RTL) */
+  .hdr-hamburger {
+    width: 38px; height: 38px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(255,255,255,0.14); color: #fff;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 5px; cursor: pointer; flex-shrink: 0; transition: background 0.15s;
+  }
+  .hdr-hamburger:hover { background: rgba(255,255,255,0.26); }
+  .hdr-hamburger span {
+    display: block; width: 18px; height: 2.3px; background: #fff; border-radius: 99px;
+  }
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    z-index: 1200; display: flex; justify-content: flex-end;
+    backdrop-filter: blur(2px);
+  }
+  .drawer-panel {
+    background: var(--surface); width: min(360px, 92vw); height: 100%;
+    padding: 18px 16px; overflow-y: auto; box-shadow: -8px 0 30px rgba(0,0,0,0.25);
+    display: flex; flex-direction: column; gap: 12px;
+    animation: drawerIn 0.2s ease-out;
+  }
+  @keyframes drawerIn {
+    from { transform: translateX(-18px); opacity: 0.7; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  /* Official Leaderboard Card */
+  .lb-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px 18px; margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .lb-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 12px;
+  }
+  .lb-title { margin: 0; font-size: 16.5px; font-weight: 900; color: var(--text); }
+  .lb-list { display: flex; flex-direction: column; gap: 8px; }
+  .lb-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 13px;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .lb-row.rank-1 {
+    background: linear-gradient(135deg, #fef9c3 0%, #fef08a 100%);
+    border-color: #eab308; color: #422006;
+  }
+  .lb-row.rank-2 {
+    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+    border-color: #94a3b8; color: #0f172a;
+  }
+  .lb-row.rank-3 {
+    background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
+    border-color: #f97316; color: #431407;
+  }
+  body.dark .lb-row.rank-1 { background: #422006; border-color: #eab308; color: #fef08a; }
+  body.dark .lb-row.rank-2 { background: #1e293b; border-color: #94a3b8; color: #e2e8f0; }
+  body.dark .lb-row.rank-3 { background: #431407; border-color: #f97316; color: #fed7aa; }
+  .lb-rank {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 16px; flex-shrink: 0;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .lb-row.rank-1 .lb-rank, .lb-row.rank-2 .lb-rank, .lb-row.rank-3 .lb-rank {
+    background: rgba(255,255,255,0.6); border: none;
+  }
+  .lb-avatar {
+    width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+    background: var(--primary); color: #fff; font-weight: 900; font-size: 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name { font-weight: 800; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-sub { font-size: 12px; opacity: 0.8; font-weight: 700; margin-top: 1px; }
+  .lb-score {
+    background: var(--primary); color: #fff; font-weight: 900; font-size: 13.5px;
+    padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+  }
+  .lb-row.rank-1 .lb-score { background: #854d0e; }
+  .lb-row.rank-2 .lb-score { background: #334155; }
+  .lb-row.rank-3 .lb-score { background: #9a3412; }
   .site-footer {
     background: #0f172a; color: #cbd5e1; padding: 20px 0; text-align: center; font-size: 13.5px; margin-top: 24px;
   }
@@ -717,7 +834,7 @@
       <button class="hdr-tool-btn" id="btn-font-dec" title="تصغير الخط">A-</button>
       <button class="hdr-tool-btn" id="btn-font-inc" title="تكبير الخط">A+</button>
       <button class="hdr-tool-btn" id="btn-dark-toggle" title="الوضع الليلي">🌙 ليلي</button>
-      <button class="hdr-tool-btn profile-chip hidden" id="btn-open-profile" title="ملفك الشخصي"></button>
+      <button class="hdr-hamburger" id="btn-open-profile" title="القائمة والبروفايل" aria-label="القائمة والبروفايل"><span></span><span></span><span></span></button>
     </div>
   </div>
 </header>
@@ -747,6 +864,8 @@
     </div>
 
     <div id="resume-banner" class="resume-banner hidden"></div>
+    <div id="official-exam-card"></div>
+    <div id="official-leaderboard"></div>
 
     <div class="section-head">
       <div>
@@ -1052,11 +1171,11 @@
   </div>
 </div>
 
-<div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-  <div class="deep-modal-box" style="max-width:440px;">
-    <div class="deep-header">
+<div id="profile-modal" class="drawer-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="drawer-panel">
+    <div class="deep-header" style="margin-bottom:4px;">
       <div>
-        <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:2px;">👤 البروفايل الشخصي</div>
+        <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:2px;">☰ القائمة السريعة</div>
         <h3 style="margin:0;">ملف الطالب</h3>
       </div>
       <button class="btn btn-outline btn-sm" id="profile-close">✕ إغلاق</button>
@@ -2372,7 +2491,7 @@ function shuffleArr(arr) {
   return a;
 }
 
-function startExamWithQuestions(qList, scopeLabel, timerMins = 0, oneByOne = false) {
+function startExamWithQuestions(qList, scopeLabel, timerMins = 0, oneByOne = false, extraOpts = null) {
   if (!qList.length) {
     showToast("لا توجد أسئلة في هذا النطاق لبدء الامتحان");
     return;
@@ -2385,7 +2504,8 @@ function startExamWithQuestions(qList, scopeLabel, timerMins = 0, oneByOne = fal
     oneByOne: !!oneByOne,
     curIdx: 0,
     timerMins: Number(timerMins) || 0,
-    endAt: timerMins > 0 ? Date.now() + timerMins * 60 * 1000 : null,
+    officialExamId: (extraOpts && extraOpts.officialExamId) || null,
+    endAt: (extraOpts && extraOpts.forceEndAt) ? extraOpts.forceEndAt : (timerMins > 0 ? Date.now() + timerMins * 60 * 1000 : null),
     startedAt: new Date().toISOString()
   };
   document.getElementById("exam-setup").classList.add("hidden");
@@ -2560,16 +2680,49 @@ function finishExam() {
     wrongIds
   };
   trackEvent("finish_exam", { subject_id: currentSubject.id, scope: activeExam.scopeLabel, score: score, total: total, pct: pct });
+  const examElapsedSec = Math.max(1, Math.round((Date.now() - new Date(activeExam.startedAt || Date.now()).getTime()) / 1000));
+  if (activeExam.officialExamId) {
+    if (!PROGRESS.officialExams) PROGRESS.officialExams = {};
+    PROGRESS.officialExams[activeExam.officialExamId] = {
+      score, total, pct, wrongIds, elapsedSec: examElapsedSec, finishedAt: new Date().toISOString()
+    };
+    saveProgress();
+    try {
+      const p = PROGRESS.profile || {};
+      makeTinyAvatar(p.photoDataUrl || "", 48, 0.55).then(tinyPhoto => {
+        fetch(TG_PROXY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "submitOfficial",
+            examId: activeExam.officialExamId,
+            name: p.name || "طالب",
+            phone: p.phone || "",
+            photo: tinyPhoto || "",
+            score, total, pct,
+            elapsedSec: examElapsedSec
+          })
+        }).then(r => r.text()).then(t => {
+        try {
+          const j = JSON.parse(t);
+          if (j && Array.isArray(j.leaderboard)) {
+            cachedLeaderboard = j.leaderboard;
+            renderOfficialLeaderboard();
+          }
+        } catch (e) {}
+      }).catch(() => {});
+      }).catch(() => {});
+    } catch (e) {}
+  }
   try {
     const prof = PROGRESS.profile || {};
     const sName = prof.name || (PROGRESS.prefs && PROGRESS.prefs.studentName) || "غير محدد";
     const sPhone = prof.phone || "-";
+    const sAge = prof.age || "-";
+    const header = activeExam.officialExamId ? "🏆 نتيجة الامتحان الرسمي (محاسبة)" : "📝 امتحان جديد مكتمل";
+    const wrongLine = wrongIds.length ? `\n❌ أرقام الأسئلة الغلط: ${wrongIds.join("، ")}` : "\n🌟 بدون أخطاء!";
     sendToTelegram({
-      text: `📝 امتحان جديد مكتمل
-👤 الطالب: ${sName} | 📞 ${sPhone}
-📚 المادة: ${currentSubject.title}
-🎯 النطاق: ${activeExam.scopeLabel}
-✅ الدرجة: ${score}/${total} (${pct}%)`
+      text: `${header}\n👤 الطالب: ${sName} | 🎂 ${sAge} | 📞 ${sPhone}\n📚 المادة: ${currentSubject.title}\n🎯 النطاق: ${activeExam.scopeLabel}\n✅ الدرجة: ${score}/${total} (${pct}%)${wrongLine}`
     });
   } catch (e) {}
   sp.examHistory.unshift(record);
@@ -3026,7 +3179,7 @@ document.addEventListener("click", (ev) => {
 });
 
 // === ربط بوت تلجرام عبر Google Apps Script الآمن (التوكن مخفي في حساب جوجل فقط) ===
-const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbxDmW_5ZuwRmRHhQn1S1un-IUUi7Nj_MGnYhVOSMfrzZUm0wO7ywtnVJQgnXyMl2CuXNA/exec";
+const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbwzwW3li3y2eLKUT5g6dlHla8uURXUOSAY9V4RFunQX-ND_VqowD_0_zyYKqIJdlIV-2w/exec";
 let pendingPhotoData = null; // { base64, mimeType }
 
 function sendToTelegram(payload) {
@@ -3108,16 +3261,6 @@ let sessionReported = false;
 function renderProfileChip() {
   const btn = document.getElementById("btn-open-profile");
   if (!btn) return;
-  const p = PROGRESS.profile;
-  if (!p || !p.name) {
-    btn.classList.add("hidden");
-    return;
-  }
-  const first = p.name.trim().split(/\s+/)[0];
-  const avatarHtml = p.photoDataUrl
-    ? `<img class="profile-chip-avatar" src="${p.photoDataUrl}" alt="صورة">`
-    : `<span class="profile-chip-avatar">${esc(first.charAt(0) || "ط")}</span>`;
-  btn.innerHTML = `${avatarHtml}<span>${esc(first)}</span>`;
   btn.classList.remove("hidden");
 }
 
@@ -3559,11 +3702,245 @@ document.getElementById("glossary-search").addEventListener("input", (e) => {
   renderGlossary();
 });
 
+
+// === الامتحان الرسمي المجدول (يفتح 7 مساءً ويقفل 10 مساءً بتوقيت مصر) ===
+const OFFICIAL_EXAM_CFG = {
+  id: "official_2027_01_01_acc",
+  subjectId: "accounting",
+  title: "امتحان محاسبة رسمي (مبادئ المحاسبة المالية)",
+  questionCount: 20,
+  durationMins: 20,
+  openAtIso: "2027-01-01T19:00:00+02:00",
+  closeAtIso: "2027-01-01T22:00:00+02:00"
+};
+
+function formatCountdownMs(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function startOfficialExam() {
+  const now = Date.now();
+  const openMs = new Date(OFFICIAL_EXAM_CFG.openAtIso).getTime();
+  const closeMs = new Date(OFFICIAL_EXAM_CFG.closeAtIso).getTime();
+  if (now < openMs) {
+    showToast("الامتحان لسه ما فتحش — هيفتح الساعة 7:00 مساءً");
+    return;
+  }
+  if (now >= closeMs) {
+    showToast("انتهى موعد الامتحان (الساعة 10:00 مساءً)");
+    return;
+  }
+  if (PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id]) {
+    showToast("أنت أدّيت الامتحان الرسمي بالفعل ✅");
+    return;
+  }
+  const subj = SUBJECTS.find(s => s.id === OFFICIAL_EXAM_CFG.subjectId);
+  if (!subj) return;
+  openSubject(subj.id, false, "exam");
+  const picked = shuffle(subj.questions).slice(0, OFFICIAL_EXAM_CFG.questionCount);
+  const forceEndAt = Math.min(Date.now() + OFFICIAL_EXAM_CFG.durationMins * 60 * 1000, closeMs);
+  startExamWithQuestions(
+    picked,
+    "امتحان محاسبة رسمي (20 سؤال متلخبط)",
+    OFFICIAL_EXAM_CFG.durationMins,
+    false,
+    { officialExamId: OFFICIAL_EXAM_CFG.id, forceEndAt }
+  );
+}
+
+function renderOfficialExamCard() {
+  const card = document.getElementById("official-exam-card");
+  if (!card) return;
+  const now = Date.now();
+  const openMs = new Date(OFFICIAL_EXAM_CFG.openAtIso).getTime();
+  const closeMs = new Date(OFFICIAL_EXAM_CFG.closeAtIso).getTime();
+  const doneRec = (PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id]) || null;
+
+  let badgeCls = "";
+  let badgeTxt = "";
+  let subHtml = "";
+  let btnHtml = "";
+
+  if (doneRec) {
+    badgeCls = "done";
+    badgeTxt = "✅ تم التسليم";
+    subHtml = `<div>نتيجتك المسجلة: <strong style="color:#fde047;font-size:16px;">${doneRec.score} / ${doneRec.total} (${doneRec.pct}%)</strong></div>`;
+    btnHtml = `<button type="button" class="official-start-btn" disabled>تم أداء الامتحان بنجاح ✅</button>`;
+  } else if (now < openMs) {
+    badgeCls = "";
+    badgeTxt = "⏳ يفتح الساعة 7:00 مساءً";
+    subHtml = `<div>باقي على فتح الامتحان: <span class="official-countdown">${formatCountdownMs(openMs - now)}</span></div>`;
+    btnHtml = `<button type="button" class="official-start-btn" disabled>🔒 الامتحان لم يفتح بعد</button>`;
+  } else if (now < closeMs) {
+    badgeCls = "open";
+    badgeTxt = "🟢 مفتوح الآن!";
+    subHtml = `<div>باقي على قفل الامتحان: <span class="official-countdown">${formatCountdownMs(closeMs - now)}</span></div>`;
+    btnHtml = `<button type="button" class="official-start-btn" id="btn-start-official">🚀 ابدأ الامتحان الآن (20 سؤال — 20 دقيقة)</button>`;
+  } else {
+    badgeCls = "closed";
+    badgeTxt = "🔒 مغلق";
+    subHtml = `<div>انتهى موعد الامتحان الرسمي (من الساعة 7:00 مساءً حتى 10:00 مساءً).</div>`;
+    btnHtml = `<button type="button" class="official-start-btn" disabled>انتهى الوقت</button>`;
+  }
+
+  card.innerHTML = `
+    <div class="official-exam-card">
+      <div class="official-exam-top">
+        <h3 class="official-title">🏆 ${esc(OFFICIAL_EXAM_CFG.title)}</h3>
+        <span class="official-badge ${badgeCls}">${badgeTxt}</span>
+      </div>
+      <div class="official-meta">
+        📅 اليوم الجمعة 1 يناير 2027 &nbsp;•&nbsp; ⏰ متاح من <strong>7:00 م</strong> إلى <strong>10:00 م</strong> (بتوقيت مصر)<br>
+        📝 <strong>20 سؤال عشوائي متلخبط</strong> من بنك الأسئلة &nbsp;•&nbsp; ⏱️ المدة: <strong>20 دقيقة</strong> &nbsp;•&nbsp; محاولة واحدة لكل طالب
+      </div>
+      ${subHtml}
+      ${btnHtml}
+    </div>
+  `;
+  const btn = document.getElementById("btn-start-official");
+  if (btn) btn.onclick = startOfficialExam;
+}
+
+let officialTicker = null;
+
+let cachedLeaderboard = [];
+
+function makeTinyAvatar(dataUrl, size = 48, quality = 0.55) {
+  return new Promise((resolve) => {
+    if (!dataUrl || typeof dataUrl !== "string" || !dataUrl.startsWith("data:image")) {
+      resolve("");
+      return;
+    }
+    try {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = size; c.height = size;
+        const ctx = c.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = Math.round((img.width - minSide) / 2);
+        const sy = Math.round((img.height - minSide) / 2);
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(c.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = () => resolve("");
+      img.src = dataUrl;
+    } catch (e) {
+      resolve("");
+    }
+  });
+}
+
+function sortLeaderboard(arr) {
+  return [...arr].sort((a, b) => {
+    const sd = (Number(b.score) || 0) - (Number(a.score) || 0);
+    if (sd !== 0) return sd;
+    return (Number(a.elapsedSec) || 999999) - (Number(b.elapsedSec) || 999999);
+  });
+}
+
+function renderOfficialLeaderboard() {
+  const wrap = document.getElementById("official-leaderboard");
+  if (!wrap) return;
+  let rows = [...cachedLeaderboard];
+  // أضف نتيجة الطالب الحالية لو مش ظاهرة لسه في القائمة
+  const localRec = PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id];
+  const prof = PROGRESS.profile || {};
+  if (localRec && prof.name) {
+    const exists = rows.some(r => r.phone && prof.phone && r.phone === prof.phone);
+    if (!exists) {
+      rows.push({
+        name: prof.name,
+        phone: prof.phone || "",
+        photo: prof.photoDataUrl || "",
+        score: localRec.score,
+        total: localRec.total,
+        pct: localRec.pct,
+        elapsedSec: localRec.elapsedSec || 0
+      });
+    }
+  }
+  rows = sortLeaderboard(rows);
+
+  let bodyHtml = "";
+  if (rows.length === 0) {
+    bodyHtml = `<div style="text-align:center;color:var(--muted);padding:16px 8px;font-size:13.5px;font-weight:700;">لسه مفيش طلبة سلّموا الامتحان — أول ما حد يحل هيظهر ترتيبه هنا بالدرجة والوقت 🏆</div>`;
+  } else {
+    bodyHtml = `<div class="lb-list">` + rows.map((r, i) => {
+      const rank = i + 1;
+      const medal = rank === 1 ? "🥇" : (rank === 2 ? "🥈" : (rank === 3 ? "🥉" : rank));
+      const rCls = rank <= 3 ? ` rank-${rank}` : "";
+      const dur = formatDurationAr(r.elapsedSec || 0);
+      const nm = r.name || "طالب";
+      const avHtml = (r.photo && String(r.photo).startsWith("data:image"))
+        ? `<img class="lb-avatar" src="${r.photo}" alt="${esc(nm)}">`
+        : `<div class="lb-avatar">${esc(nm.trim().charAt(0) || "ط")}</div>`;
+      return `
+        <div class="lb-row${rCls}">
+          <div class="lb-rank">${medal}</div>
+          ${avHtml}
+          <div class="lb-info">
+            <div class="lb-name">${esc(nm)}</div>
+            <div class="lb-sub">⏱️ سلّم في ${dur}</div>
+          </div>
+          <div class="lb-score">${r.score}/${r.total} • ${r.pct}%</div>
+        </div>
+      `;
+    }).join("") + `</div>`;
+  }
+
+  wrap.innerHTML = `
+    <div class="lb-card">
+      <div class="lb-head">
+        <h3 class="lb-title">🏆 ترتيب الطلاب — امتحان محاسبة</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-lb">🔄 تحديث الترتيب</button>
+      </div>
+      ${bodyHtml}
+    </div>
+  `;
+  const rBtn = document.getElementById("btn-refresh-lb");
+  if (rBtn) rBtn.onclick = () => fetchOfficialLeaderboard(true);
+}
+
+function fetchOfficialLeaderboard(showNote) {
+  renderOfficialLeaderboard();
+  if (!TG_PROXY_URL) return;
+  const url = `${TG_PROXY_URL}?action=leaderboard&examId=${encodeURIComponent(OFFICIAL_EXAM_CFG.id)}`;
+  fetch(url)
+    .then(r => r.text())
+    .then(t => {
+      try {
+        const j = JSON.parse(t);
+        if (j && Array.isArray(j.leaderboard)) {
+          cachedLeaderboard = j.leaderboard;
+          renderOfficialLeaderboard();
+          if (showNote) showToast("تم تحديث ترتيب الطلاب ✅");
+        }
+      } catch (e) {}
+    })
+    .catch(() => {});
+}
+
+function startOfficialExamTicker() {
+  renderOfficialExamCard();
+  fetchOfficialLeaderboard(false);
+  if (officialTicker) clearInterval(officialTicker);
+  officialTicker = setInterval(() => {
+    renderOfficialExamCard();
+  }, 1000);
+}
+
 // التشغيل الأولي
 applyPrefs();
 renderHome();
 ensureBaseHistory();
 initStudentProfile();
+startOfficialExamTicker();
 </script>
 </body>
 </html>
