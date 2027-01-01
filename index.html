@@ -2025,6 +2025,8 @@ function renderHome() {
   grid.querySelectorAll("[data-exam-subj]").forEach(btn => {
     btn.onclick = () => openSubject(btn.dataset.examSubj, false, "exam");
   });
+
+  try { if (typeof fetchOfficialLeaderboard === "function") fetchOfficialLeaderboard(false); } catch (e) {}
 }
 
 // === فتح مادة معينة ===
@@ -2708,27 +2710,43 @@ function finishExam() {
     try {
       const p = PROGRESS.profile || {};
       makeTinyAvatar(p.photoDataUrl || "", 48, 0.55).then(tinyPhoto => {
+        const submitPayload = JSON.stringify({
+          action: "submitOfficial",
+          examId: activeExam.officialExamId,
+          name: p.name || "طالب",
+          phone: p.phone || "",
+          photo: tinyPhoto || "",
+          score, total, pct,
+          elapsedSec: examElapsedSec
+        });
         fetch(TG_PROXY_URL, {
           method: "POST",
+          redirect: "follow",
+          cache: "no-store",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "submitOfficial",
-            examId: activeExam.officialExamId,
-            name: p.name || "طالب",
-            phone: p.phone || "",
-            photo: tinyPhoto || "",
-            score, total, pct,
-            elapsedSec: examElapsedSec
-          })
+          body: submitPayload
         }).then(r => r.text()).then(t => {
-        try {
-          const j = JSON.parse(t);
-          if (j && Array.isArray(j.leaderboard)) {
-            cachedLeaderboard = j.leaderboard;
-            renderOfficialLeaderboard();
-          }
-        } catch (e) {}
-      }).catch(() => {});
+          try {
+            const j = JSON.parse(t);
+            if (j && Array.isArray(j.leaderboard)) {
+              saveLeaderboardCache(j.leaderboard);
+              cachedLeaderboard = j.leaderboard;
+              lbLastUpdated = Date.now();
+              lbError = "";
+              renderOfficialLeaderboard();
+              return;
+            }
+          } catch (e) {}
+          setTimeout(() => fetchOfficialLeaderboard(false), 1800);
+        }).catch(() => {
+          fetch(TG_PROXY_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: submitPayload
+          }).catch(() => {});
+          setTimeout(() => fetchOfficialLeaderboard(false), 2000);
+        });
       }).catch(() => {});
     } catch (e) {}
   }
@@ -3850,7 +3868,29 @@ function renderOfficialExamCard() {
 
 let officialTicker = null;
 
-let cachedLeaderboard = [];
+const LB_CACHE_KEY = "zakerly_lb_cache_v1_" + OFFICIAL_EXAM_CFG.id;
+let cachedLeaderboard = (() => {
+  try {
+    const raw = localStorage.getItem(LB_CACHE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
+})();
+let lbLastUpdated = 0;
+let lbFetching = false;
+let lbError = "";
+
+function saveLeaderboardCache(list) {
+  try {
+    if (Array.isArray(list)) {
+      localStorage.setItem(LB_CACHE_KEY, JSON.stringify(list));
+    }
+  } catch (e) {}
+}
+
+function normPhoneDigits(p) {
+  return String(p || "").replace(/\D+/g, "");
+}
 
 function makeTinyAvatar(dataUrl, size = 48, quality = 0.55) {
   return new Promise((resolve) => {
@@ -3894,7 +3934,13 @@ function renderOfficialLeaderboard() {
   const localRec = PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id];
   const prof = PROGRESS.profile || {};
   if (localRec && prof.name) {
-    const exists = rows.some(r => r.phone && prof.phone && r.phone === prof.phone);
+    const lp = normPhoneDigits(prof.phone);
+    const ln = String(prof.name).trim();
+    const exists = rows.some(r => {
+      const rp = normPhoneDigits(r.phone);
+      if (lp && rp && lp === rp) return true;
+      return !rp && String(r.name || "").trim() === ln;
+    });
     if (!exists) {
       rows.push({
         name: prof.name,
@@ -3909,9 +3955,16 @@ function renderOfficialLeaderboard() {
   }
   rows = sortLeaderboard(rows);
 
+  let statusLine = "";
+  if (lbFetching && rows.length === 0) {
+    statusLine = `<div style="text-align:center;color:var(--muted);padding:10px 8px;font-size:12.5px;font-weight:700;">⏳ جاري تحميل ترتيب الطلاب...</div>`;
+  } else if (lbError && rows.length === 0) {
+    statusLine = `<div style="text-align:center;color:#dc2626;padding:10px 8px;font-size:12.5px;font-weight:700;">⚠️ ${esc(lbError)}</div>`;
+  }
+
   let bodyHtml = "";
   if (rows.length === 0) {
-    bodyHtml = `<div style="text-align:center;color:var(--muted);padding:16px 8px;font-size:13.5px;font-weight:700;">لسه مفيش طلبة سلّموا الامتحان — أول ما حد يحل هيظهر ترتيبه هنا بالدرجة والوقت 🏆</div>`;
+    bodyHtml = statusLine || `<div style="text-align:center;color:var(--muted);padding:16px 8px;font-size:13.5px;font-weight:700;">لسه مفيش طلبة سلّموا الامتحان — أول ما حد يحل هيظهر ترتيبه هنا بالدرجة والوقت 🏆</div>`;
   } else {
     bodyHtml = `<div class="lb-list">` + rows.map((r, i) => {
       const rank = i + 1;
@@ -3936,13 +3989,18 @@ function renderOfficialLeaderboard() {
     }).join("") + `</div>`;
   }
 
+  const syncMeta = lbLastUpdated
+    ? `<div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:8px;">🔄 تحديث تلقائي • آخر تحديث: ${new Date(lbLastUpdated).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</div>`
+    : `<div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:8px;">🔄 بيتحدث تلقائي أول ما تفتح الصفحة</div>`;
+
   wrap.innerHTML = `
     <div class="lb-card">
       <div class="lb-head">
         <h3 class="lb-title">🏆 ترتيب الطلاب — امتحان محاسبة</h3>
-        <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-lb">🔄 تحديث الترتيب</button>
+        <button type="button" class="lb-refresh" id="btn-refresh-lb">↻ تحديث</button>
       </div>
       ${bodyHtml}
+      ${syncMeta}
     </div>
   `;
   const rBtn = document.getElementById("btn-refresh-lb");
@@ -3950,24 +4008,43 @@ function renderOfficialLeaderboard() {
 }
 
 function fetchOfficialLeaderboard(showNote) {
+  if (lbFetching && !showNote) return;
+  if (!TG_PROXY_URL) {
+    renderOfficialLeaderboard();
+    return;
+  }
+  lbFetching = true;
   renderOfficialLeaderboard();
-  if (!TG_PROXY_URL) return;
-  const url = `${TG_PROXY_URL}?action=leaderboard&examId=${encodeURIComponent(OFFICIAL_EXAM_CFG.id)}`;
-  fetch(url)
+  const url = `${TG_PROXY_URL}?action=leaderboard&examId=${encodeURIComponent(OFFICIAL_EXAM_CFG.id)}&_t=${Date.now()}`;
+  fetch(url, { method: "GET", redirect: "follow", cache: "no-store" })
     .then(r => r.text())
     .then(t => {
+      lbFetching = false;
       try {
         const j = JSON.parse(t);
         if (j && Array.isArray(j.leaderboard)) {
           cachedLeaderboard = j.leaderboard;
+          saveLeaderboardCache(j.leaderboard);
+          lbLastUpdated = Date.now();
+          lbError = "";
           renderOfficialLeaderboard();
           if (showNote) showToast("تم تحديث ترتيب الطلاب ✅");
+          return;
         }
       } catch (e) {}
+      lbError = "تعذّر قراءة الترتيب — تأكد من نشر أحدث إصدار من السكربت";
+      renderOfficialLeaderboard();
+      if (showNote) showToast("تعذّر تحديث الترتيب ⚠️");
     })
-    .catch(() => {});
+    .catch(() => {
+      lbFetching = false;
+      lbError = "تعذّر الاتصال بالسيرفر حالياً — جاري إعادة المحاولة تلقائياً";
+      renderOfficialLeaderboard();
+      if (showNote) showToast("تحقق من الاتصال بالإنترنت");
+    });
 }
 
+let officialPollTicker = null;
 function startOfficialExamTicker() {
   renderOfficialExamCard();
   fetchOfficialLeaderboard(false);
@@ -3975,7 +4052,20 @@ function startOfficialExamTicker() {
   officialTicker = setInterval(() => {
     renderOfficialExamCard();
   }, 1000);
+  if (officialPollTicker) clearInterval(officialPollTicker);
+  officialPollTicker = setInterval(() => {
+    const homeEl = document.getElementById("view-home");
+    if (!document.hidden && homeEl && !homeEl.classList.contains("hidden")) {
+      fetchOfficialLeaderboard(false);
+    }
+  }, 15000);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) fetchOfficialLeaderboard(false);
+});
+window.addEventListener("pageshow", () => fetchOfficialLeaderboard(false));
+window.addEventListener("focus", () => fetchOfficialLeaderboard(false));
 
 // التشغيل الأولي
 applyPrefs();
