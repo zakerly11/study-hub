@@ -977,6 +977,7 @@
     <!-- TAB: EXAM -->
     <div id="tab-exam" class="hidden">
       <div id="exam-setup" class="panel">
+        <div id="official-in-setup-banner" class="hidden" style="margin-bottom:14px;"></div>
         <h3 style="margin:0 0 10px;font-size:17px;">إعداد الامتحان التفاعلي</h3>
         <div class="exam-setup-grid">
           <div class="field">
@@ -2466,6 +2467,23 @@ function renderStudy(scrollToLast = false, keepPage = false) {
 
 // === تبويب الامتحان التفاعلي (مع المؤقت + سؤال بسؤال + بنك الأخطاء التلقائي) ===
 function renderExamTab() {
+  const offBanner = document.getElementById("official-in-setup-banner");
+  if (offBanner && currentSubject) {
+    const now = Date.now();
+    const openMs = new Date(OFFICIAL_EXAM_CFG.openAtIso).getTime();
+    const closeMs = new Date(OFFICIAL_EXAM_CFG.closeAtIso).getTime();
+    const doneRec = (PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id]) || null;
+    if (currentSubject.id === OFFICIAL_EXAM_CFG.subjectId && !doneRec && now >= openMs && now < closeMs) {
+      offBanner.classList.remove("hidden");
+      offBanner.innerHTML = `<button type="button" class="official-start-btn" id="btn-start-official-banner" style="width:100%;">🏆 دخول امتحان المحاسبة الرسمي الآن (20 سؤال مثبّت — 20 دقيقة)</button>`;
+      const bb = document.getElementById("btn-start-official-banner");
+      if (bb) bb.onclick = startOfficialExam;
+    } else {
+      offBanner.classList.add("hidden");
+      offBanner.innerHTML = "";
+    }
+  }
+
   const setup = document.getElementById("exam-setup");
   const active = document.getElementById("exam-active");
   const res = document.getElementById("exam-result");
@@ -3746,9 +3764,9 @@ function startOfficialExam() {
   let picked;
   if (Array.isArray(OFFICIAL_EXAM_CFG.fixedQids) && OFFICIAL_EXAM_CFG.fixedQids.length) {
     const qMap = new Map(subj.questions.map(q => [q.id, q]));
-    picked = shuffle(OFFICIAL_EXAM_CFG.fixedQids.map(id => qMap.get(id)).filter(Boolean));
+    picked = shuffleArr(OFFICIAL_EXAM_CFG.fixedQids.map(id => qMap.get(id)).filter(Boolean));
   } else {
-    picked = shuffle(subj.questions).slice(0, OFFICIAL_EXAM_CFG.questionCount);
+    picked = shuffleArr(subj.questions).slice(0, OFFICIAL_EXAM_CFG.questionCount);
   }
   const forceEndAt = Math.min(Date.now() + OFFICIAL_EXAM_CFG.durationMins * 60 * 1000, closeMs);
   startExamWithQuestions(
@@ -3760,6 +3778,7 @@ function startOfficialExam() {
   );
 }
 
+let _officialCardState = null;
 function renderOfficialExamCard() {
   const card = document.getElementById("official-exam-card");
   if (!card) return;
@@ -3768,32 +3787,48 @@ function renderOfficialExamCard() {
   const closeMs = new Date(OFFICIAL_EXAM_CFG.closeAtIso).getTime();
   const doneRec = (PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id]) || null;
 
-  let badgeCls = "";
-  let badgeTxt = "";
+  let state = "closed";
+  let badgeCls = "closed";
+  let badgeTxt = "🔒 مغلق";
+  let countdownStr = "";
   let subHtml = "";
   let btnHtml = "";
 
   if (doneRec) {
+    state = "done";
     badgeCls = "done";
     badgeTxt = "✅ تم التسليم";
     subHtml = `<div>نتيجتك المسجلة: <strong style="color:#fde047;font-size:16px;">${doneRec.score} / ${doneRec.total} (${doneRec.pct}%)</strong></div>`;
     btnHtml = `<button type="button" class="official-start-btn" disabled>تم أداء الامتحان بنجاح ✅</button>`;
   } else if (now < openMs) {
+    state = "upcoming";
     badgeCls = "";
     badgeTxt = "⏳ يفتح الساعة 7:00 مساءً";
-    subHtml = `<div>باقي على فتح الامتحان: <span class="official-countdown">${formatCountdownMs(openMs - now)}</span></div>`;
+    countdownStr = formatCountdownMs(openMs - now);
+    subHtml = `<div>باقي على فتح الامتحان: <span class="official-countdown" id="official-countdown-val">${countdownStr}</span></div>`;
     btnHtml = `<button type="button" class="official-start-btn" disabled>🔒 الامتحان لم يفتح بعد</button>`;
   } else if (now < closeMs) {
+    state = "open";
     badgeCls = "open";
     badgeTxt = "🟢 مفتوح الآن!";
-    subHtml = `<div>باقي على قفل الامتحان: <span class="official-countdown">${formatCountdownMs(closeMs - now)}</span></div>`;
+    countdownStr = formatCountdownMs(closeMs - now);
+    subHtml = `<div>باقي على قفل الامتحان: <span class="official-countdown" id="official-countdown-val">${countdownStr}</span></div>`;
     btnHtml = `<button type="button" class="official-start-btn" id="btn-start-official">🚀 ابدأ الامتحان الآن (20 سؤال — 20 دقيقة)</button>`;
   } else {
+    state = "closed";
     badgeCls = "closed";
     badgeTxt = "🔒 مغلق";
     subHtml = `<div>انتهى موعد الامتحان الرسمي (من الساعة 7:00 مساءً حتى 10:00 مساءً).</div>`;
     btnHtml = `<button type="button" class="official-start-btn" disabled>انتهى الوقت</button>`;
   }
+
+  // لا نعيد رسم الزر كل ثانية حتى لا تضيع ضغطة الطالب على الموبايل
+  const cdEl = document.getElementById("official-countdown-val");
+  if (_officialCardState === state && card.firstElementChild && (state !== "done")) {
+    if (cdEl && countdownStr) cdEl.textContent = countdownStr;
+    return;
+  }
+  _officialCardState = state;
 
   card.innerHTML = `
     <div class="official-exam-card">
