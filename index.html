@@ -2709,7 +2709,8 @@ function finishExam() {
     saveProgress();
     try {
       const p = PROGRESS.profile || {};
-      makeTinyAvatar(p.photoDataUrl || "", 48, 0.55).then(tinyPhoto => {
+      const targetLbUrl = LB_PROXY_URL || TG_PROXY_URL;
+      const sendOfficialNow = (tinyPhoto) => {
         const submitPayload = JSON.stringify({
           action: "submitOfficial",
           examId: activeExam.officialExamId,
@@ -2719,35 +2720,35 @@ function finishExam() {
           score, total, pct,
           elapsedSec: examElapsedSec
         });
-        fetch(LB_PROXY_URL, {
+        // نفس طريقة sendToTelegram المضمونة على موبايل أندرويد (no-cors)
+        fetch(targetLbUrl, {
           method: "POST",
-          redirect: "follow",
-          cache: "no-store",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: submitPayload
-        }).then(r => r.text()).then(t => {
-          try {
-            const j = JSON.parse(t);
-            if (j && Array.isArray(j.leaderboard)) {
-              saveLeaderboardCache(j.leaderboard);
-              cachedLeaderboard = j.leaderboard;
-              lbLastUpdated = Date.now();
-              lbError = "";
-              renderOfficialLeaderboard();
-              return;
-            }
-          } catch (e) {}
-          setTimeout(() => fetchOfficialLeaderboard(false), 1800);
+        }).then(() => {
+          showToast("تم إرسال نتيجتك إلى ترتيب الطلاب ✅");
+          setTimeout(() => fetchOfficialLeaderboard(false), 2200);
         }).catch(() => {
-          fetch(LB_PROXY_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: submitPayload
-          }).catch(() => {});
-          setTimeout(() => fetchOfficialLeaderboard(false), 2000);
+          if (navigator.sendBeacon) {
+            try {
+              const blob = new Blob([submitPayload], { type: "text/plain;charset=utf-8" });
+              navigator.sendBeacon(targetLbUrl, blob);
+            } catch (e) {}
+          }
         });
-      }).catch(() => {});
+      };
+      // لا ننتظر ضغط الصورة لو تأخرت أو فشلت
+      let sentOnce = false;
+      const safeSend = (ph) => { if (sentOnce) return; sentOnce = true; sendOfficialNow(ph); };
+      const tmo = setTimeout(() => safeSend(""), 900);
+      makeTinyAvatar(p.photoDataUrl || "", 48, 0.55).then(ph => {
+        clearTimeout(tmo);
+        safeSend(ph);
+      }).catch(() => {
+        clearTimeout(tmo);
+        safeSend("");
+      });
     } catch (e) {}
   }
   try {
