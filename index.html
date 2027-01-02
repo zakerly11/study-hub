@@ -2701,9 +2701,10 @@ function finishExam() {
   };
   trackEvent("finish_exam", { subject_id: currentSubject.id, scope: activeExam.scopeLabel, score: score, total: total, pct: pct });
   const examElapsedSec = Math.max(1, Math.round((Date.now() - new Date(activeExam.startedAt || Date.now()).getTime()) / 1000));
-  if (activeExam.officialExamId) {
+  const officialExamId = activeExam.officialExamId;
+  if (officialExamId) {
     if (!PROGRESS.officialExams) PROGRESS.officialExams = {};
-    PROGRESS.officialExams[activeExam.officialExamId] = {
+    PROGRESS.officialExams[officialExamId] = {
       score, total, pct, wrongIds, elapsedSec: examElapsedSec, finishedAt: new Date().toISOString()
     };
     saveProgress();
@@ -2713,7 +2714,7 @@ function finishExam() {
       const sendOfficialNow = (tinyPhoto) => {
         const submitPayload = JSON.stringify({
           action: "submitOfficial",
-          examId: activeExam.officialExamId,
+          examId: officialExamId,
           name: p.name || "طالب",
           phone: p.phone || "",
           photo: tinyPhoto || "",
@@ -3743,7 +3744,7 @@ document.getElementById("glossary-search").addEventListener("input", (e) => {
 
 // === الامتحان الرسمي المجدول (يفتح 7 مساءً ويقفل 10 مساءً بتوقيت مصر) ===
 const OFFICIAL_EXAM_CFG = {
-  id: "test_2027_01_02_acc",
+  id: "test_2027_01_02_acc_v2",
   subjectId: "accounting",
   title: "امتحان تجريبي سريع (اختبار الجدول والترتيب)",
   questionCount: 5,
