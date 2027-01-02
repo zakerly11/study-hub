@@ -3892,7 +3892,10 @@ function saveLeaderboardCache(list) {
 }
 
 function normPhoneDigits(p) {
-  return String(p || "").replace(/\D+/g, "");
+  return String(p || "")
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/\D+/g, "")
+    .replace(/^0+/, "");
 }
 
 function makeTinyAvatar(dataUrl, size = 48, quality = 0.55) {
@@ -3941,8 +3944,14 @@ function renderOfficialLeaderboard() {
     const ln = String(prof.name).trim();
     const exists = rows.some(r => {
       const rp = normPhoneDigits(r.phone);
+      const rn = String(r.name || "").trim();
       if (lp && rp && lp === rp) return true;
-      return !rp && String(r.name || "").trim() === ln;
+      if (rn && ln && rn === ln) {
+        // لو نفس الاسم ونفس الدرجة أو بدون رقم أو نفس الوقت، يبقى نفس الطالب (ممنوع التكرار!)
+        if (!lp || !rp) return true;
+        if (Number(r.score) === Number(localRec.score) && Number(r.total) === Number(localRec.total)) return true;
+      }
+      return false;
     });
     if (!exists) {
       rows.push({
