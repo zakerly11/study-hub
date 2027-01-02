@@ -2477,7 +2477,7 @@ function renderExamTab() {
     const doneRec = (PROGRESS.officialExams && PROGRESS.officialExams[OFFICIAL_EXAM_CFG.id]) || null;
     if (currentSubject.id === OFFICIAL_EXAM_CFG.subjectId && !doneRec && now >= openMs && now < closeMs) {
       offBanner.classList.remove("hidden");
-      offBanner.innerHTML = `<button type="button" class="official-start-btn" id="btn-start-official-banner" style="width:100%;">🏆 دخول امتحان المحاسبة الرسمي الآن (20 سؤال مثبّت — 20 دقيقة)</button>`;
+      offBanner.innerHTML = `<button type="button" class="official-start-btn" id="btn-start-official-banner" style="width:100%;">🏆 دخول ${OFFICIAL_EXAM_CFG.title} (${OFFICIAL_EXAM_CFG.questionCount} أسئلة — ${OFFICIAL_EXAM_CFG.durationMins} دقائق)</button>`;
       const bb = document.getElementById("btn-start-official-banner");
       if (bb) bb.onclick = startOfficialExam;
     } else {
@@ -2719,7 +2719,7 @@ function finishExam() {
           score, total, pct,
           elapsedSec: examElapsedSec
         });
-        fetch(TG_PROXY_URL, {
+        fetch(LB_PROXY_URL, {
           method: "POST",
           redirect: "follow",
           cache: "no-store",
@@ -2739,7 +2739,7 @@ function finishExam() {
           } catch (e) {}
           setTimeout(() => fetchOfficialLeaderboard(false), 1800);
         }).catch(() => {
-          fetch(TG_PROXY_URL, {
+          fetch(LB_PROXY_URL, {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -3216,6 +3216,7 @@ document.addEventListener("click", (ev) => {
 
 // === ربط بوت تلجرام عبر Google Apps Script الآمن (التوكن مخفي في حساب جوجل فقط) ===
 const TG_PROXY_URL = "https://script.google.com/macros/s/AKfycbwzwW3li3y2eLKUT5g6dlHla8uURXUOSAY9V4RFunQX-ND_VqowD_0_zyYKqIJdlIV-2w/exec";
+const LB_PROXY_URL = "https://script.google.com/macros/s/AKfycbw-a0oQE2e1E-0qZxUgeTsX9OAp3iAKrAbEIciA9G2ffQpoXYbw_ahwOqu78ZNuV9Vq/exec";
 let pendingPhotoData = null; // { base64, mimeType }
 
 function sendToTelegram(payload) {
@@ -3741,14 +3742,14 @@ document.getElementById("glossary-search").addEventListener("input", (e) => {
 
 // === الامتحان الرسمي المجدول (يفتح 7 مساءً ويقفل 10 مساءً بتوقيت مصر) ===
 const OFFICIAL_EXAM_CFG = {
-  id: "official_2027_01_01_acc",
+  id: "test_2027_01_02_acc",
   subjectId: "accounting",
-  title: "امتحان محاسبة رسمي (مبادئ المحاسبة المالية)",
-  questionCount: 20,
-  durationMins: 20,
-  fixedQids: [34, 35, 1, 76, 77, 46, 114, 96, 148, 129, 195, 196, 159, 207, 208, 238, 239, 240, 299, 279],
-  openAtIso: "2027-01-01T19:00:00+02:00",
-  closeAtIso: "2027-01-01T22:00:00+02:00"
+  title: "امتحان تجريبي سريع (اختبار الجدول والترتيب)",
+  questionCount: 5,
+  durationMins: 5,
+  fixedQids: [1, 34, 46, 77, 129],
+  openAtIso: "2027-01-02T06:00:00+02:00",
+  closeAtIso: "2027-01-02T23:59:00+02:00"
 };
 
 function formatCountdownMs(ms) {
@@ -3789,7 +3790,7 @@ function startOfficialExam() {
   const forceEndAt = Math.min(Date.now() + OFFICIAL_EXAM_CFG.durationMins * 60 * 1000, closeMs);
   startExamWithQuestions(
     picked,
-    "امتحان محاسبة رسمي (20 سؤال موحّد)",
+    `${OFFICIAL_EXAM_CFG.title} (${picked.length} أسئلة)`,
     OFFICIAL_EXAM_CFG.durationMins,
     false,
     { officialExamId: OFFICIAL_EXAM_CFG.id, forceEndAt }
@@ -3831,7 +3832,7 @@ function renderOfficialExamCard() {
     badgeTxt = "🟢 مفتوح الآن!";
     countdownStr = formatCountdownMs(closeMs - now);
     subHtml = `<div>باقي على قفل الامتحان: <span class="official-countdown" id="official-countdown-val">${countdownStr}</span></div>`;
-    btnHtml = `<button type="button" class="official-start-btn" id="btn-start-official">🚀 ابدأ الامتحان الآن (20 سؤال — 20 دقيقة)</button>`;
+    btnHtml = `<button type="button" class="official-start-btn" id="btn-start-official">🚀 ابدأ الامتحان الآن (${OFFICIAL_EXAM_CFG.questionCount} أسئلة — ${OFFICIAL_EXAM_CFG.durationMins} دقائق)</button>`;
   } else {
     state = "closed";
     badgeCls = "closed";
@@ -3855,8 +3856,8 @@ function renderOfficialExamCard() {
         <span class="official-badge ${badgeCls}">${badgeTxt}</span>
       </div>
       <div class="official-meta">
-        📅 اليوم الجمعة 1 يناير 2027 &nbsp;•&nbsp; ⏰ متاح من <strong>7:00 م</strong> إلى <strong>10:00 م</strong> (بتوقيت مصر)<br>
-        📝 <strong>20 سؤال موحّد ومتلخبط الترتيب</strong> من الفصول الـ 8 &nbsp;•&nbsp; ⏱️ المدة: <strong>20 دقيقة</strong> &nbsp;•&nbsp; محاولة واحدة لكل طالب
+        📅 اليوم السبت 2 يناير 2027 &nbsp;•&nbsp; ⏰ متاح الآن للتجربة حتى <strong>11:59 م</strong> (بتوقيت مصر)<br>
+        📝 <strong>${OFFICIAL_EXAM_CFG.questionCount} أسئلة سريعة</strong> لاختبار الجدول والتلجرام &nbsp;•&nbsp; ⏱️ المدة: <strong>${OFFICIAL_EXAM_CFG.durationMins} دقائق</strong> &nbsp;•&nbsp; محاولة واحدة لكل متصفح
       </div>
       ${subHtml}
       ${btnHtml}
@@ -4009,13 +4010,14 @@ function renderOfficialLeaderboard() {
 
 function fetchOfficialLeaderboard(showNote) {
   if (lbFetching && !showNote) return;
-  if (!TG_PROXY_URL) {
+  const targetLbUrl = LB_PROXY_URL || TG_PROXY_URL;
+  if (!targetLbUrl) {
     renderOfficialLeaderboard();
     return;
   }
   lbFetching = true;
   renderOfficialLeaderboard();
-  const url = `${TG_PROXY_URL}?action=leaderboard&examId=${encodeURIComponent(OFFICIAL_EXAM_CFG.id)}&_t=${Date.now()}`;
+  const url = `${targetLbUrl}?action=leaderboard&examId=${encodeURIComponent(OFFICIAL_EXAM_CFG.id)}&_t=${Date.now()}`;
   fetch(url, { method: "GET", redirect: "follow", cache: "no-store" })
     .then(r => r.text())
     .then(t => {
