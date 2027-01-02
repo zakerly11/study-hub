@@ -811,6 +811,114 @@
   }
   .site-footer strong { color: #fff; }
   .footer-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+/* === تبويب المسائل المقالية (المحاسبة) === */
+.essay-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.04);
+}
+.essay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.essay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font-weight: 900;
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+.essay-given {
+  background: rgba(15,118,110,.06);
+  border-right: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.75;
+  margin-bottom: 10px;
+}
+.essay-req {
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  line-height: 1.7;
+}
+.essay-solution {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--border);
+}
+.essay-rule {
+  background: rgba(245,158,11,.11);
+  border: 1px solid rgba(217,119,6,.35);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  line-height: 1.65;
+  margin-bottom: 12px;
+}
+.essay-step {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.essay-step-title {
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+.essay-formula {
+  font-weight: 800;
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+.essay-tbl-wrap {
+  overflow-x: auto;
+  margin-top: 6px;
+}
+.journal-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--card);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.journal-tbl th, .journal-tbl td {
+  border: 1px solid var(--border);
+  padding: 7px 9px;
+  text-align: center;
+}
+.journal-tbl th {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12.5px;
+}
+.journal-tbl td.desc-cell {
+  text-align: right;
+  font-weight: 700;
+}
+.journal-tbl tr.total-row td {
+  background: rgba(15,118,110,.09);
+  font-weight: 900;
+}
+
 </style>
 <!-- Google Analytics 4 (يعمل تلقائياً عند توفر إنترنت، ولا يؤثر على العمل أوفلاين) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EE3L8CB95E"></script>
@@ -928,6 +1036,7 @@
       <button class="tab-btn" data-tab="wrong">❌ الأخطاء (<span id="tab-wrong-count">0</span>)</button>
       <button class="tab-btn" data-tab="bookmarks">⭐ المحفوظات (<span id="tab-bm-count">0</span>)</button>
       <button class="tab-btn hidden" id="tab-btn-glossary" data-tab="glossary">📚 المصطلحات (<span id="tab-glossary-count">0</span>)</button>
+      <button class="tab-btn hidden" id="tab-btn-essay" data-tab="essay">✍️ المقالي (4)</button>
       <button class="tab-btn" data-tab="history">📊 الدرجات (<span id="tab-hist-count">0</span>)</button>
     </div>
 
@@ -1088,6 +1197,307 @@
         <div id="glossary-cats" class="glossary-cats"></div>
       </div>
       <div id="glossary-list" class="glossary-grid"></div>
+    </div>
+
+    <!-- TAB: ESSAY (Accounting) -->
+    <div id="tab-essay" class="hidden">
+      <div class="panel" style="margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:16px;">✍️ المسائل المقالية وقيود اليومية (4 مسائل شاملة)</strong>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">اضغط على «اعرض الحل والشرح المبسط» تحت كل مسألة للمراجعة والتأكد من إجابتك.</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-essay-expand-all">👁️ عرض كل الحلول</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-essay-collapse-all">إخفاء الكل</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- مسألة 1 -->
+      <div class="essay-card">
+        <div class="essay-head">
+          <span class="essay-badge">مسألة 1 • الأصول الثابتة (اقتناء، إهلاك، اضمحلال)</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:700;">تاريخ الشراء: 2024/1/1</span>
+        </div>
+        <div class="essay-given">
+          اشترت شركة آلة بتاريخ <strong>2024/1/1</strong> بالبيانات التالية:<br>
+          • ثمن الشراء: <strong>300,000 جنيه</strong> &nbsp;•&nbsp; مصاريف نقل: <strong>12,000 جنيه</strong> &nbsp;•&nbsp; مصاريف تركيب: <strong>18,000 جنيه</strong><br>
+          • العمر الإنتاجي: <strong>5 سنوات</strong> &nbsp;•&nbsp; قيمة الخردة: <strong>30,000 جنيه</strong> (طريقة القسط الثابت)<br>
+          • في <strong>2025/12/31</strong> بلغت القيمة الاستردادية للآلة: <strong>180,000 جنيه</strong>
+        </div>
+        <div class="essay-req">
+          <strong>المطلوب:</strong> 1) تكلفة اقتناء الآلة &nbsp;•&nbsp; 2) قسط الإهلاك السنوي &nbsp;•&nbsp; 3) قيد إهلاك 2024 &nbsp;•&nbsp; 4) خسارة الاضمحلال في 2025/12/31 وقيدها.
+        </div>
+        <button type="button" class="btn btn-outline btn-sm essay-toggle-btn">👁️ اعرض الحل والشرح المبسط</button>
+        <div class="essay-solution hidden">
+          <div class="essay-rule">💡 <strong>القاعدة المختصرة:</strong> تكلفة الأصل الثابت = ثمن الشراء + كل المصاريف اللازمة لتشغيله (نقل + تركيب). والاضمحلال يحصل فقط لو <strong>القيمة الاستردادية أقل من القيمة الدفترية</strong>.</div>
+          <div class="essay-step">
+            <div class="essay-step-title">1) تكلفة اقتناء الآلة</div>
+            <div class="essay-formula">300,000 + 12,000 + 18,000 = <span style="color:var(--primary);">330,000 جنيه</span></div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">2) قسط الإهلاك السنوي (القسط الثابت)</div>
+            <div class="essay-formula">(التكلفة − الخردة) ÷ العمر الإنتاجي<br>(330,000 − 30,000) ÷ 5 = 300,000 ÷ 5 = <span style="color:var(--primary);">60,000 جنيه سنوياً</span></div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">3) قيد إهلاك سنة 2024</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>60,000</td><td>—</td><td class="desc-cell">من حـ/ مصروف إهلاك الآلة</td></tr>
+                  <tr><td>—</td><td>60,000</td><td class="desc-cell">إلى حـ/ مجمع إهلاك الآلة</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">4) خسارة الاضمحلال في 2025/12/31 وقيدها</div>
+            <div class="essay-formula">
+              • مجمع الإهلاك بعد سنتين (2024 و2025) = 60,000 × 2 = <strong>120,000 جنيه</strong><br>
+              • القيمة الدفترية = 330,000 − 120,000 = <strong>210,000 جنيه</strong><br>
+              • القيمة الاستردادية = <strong>180,000 جنيه</strong> (أقل من الدفترية ← يوجد اضمحلال)<br>
+              • خسارة الاضمحلال = 210,000 − 180,000 = <span style="color:#dc2626;">30,000 جنيه</span>
+            </div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>30,000</td><td>—</td><td class="desc-cell">من حـ/ خسائر اضمحلال الآلة</td></tr>
+                  <tr><td>—</td><td>30,000</td><td class="desc-cell">إلى حـ/ مجمع خسائر اضمحلال الآلة</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- مسألة 2 -->
+      <div class="essay-card">
+        <div class="essay-head">
+          <span class="essay-badge">مسألة 2 • تكوين رأس المال وتخفيضه</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:700;">1/1 و 7/1</span>
+        </div>
+        <div class="essay-given">
+          • في <strong>1/1</strong> بدأ أحمد نشاط تجاري بالأصول التالية: نقدية <strong>150,000</strong>، أثاث <strong>40,000</strong>، سيارة <strong>60,000</strong>، وعليه دين لأحد الدائنين <strong>30,000</strong> تحمله المشروع.<br>
+          • في <strong>7/1</strong> قرر تخفيض رأس المال بسحب مبلغ نقدي قدره <strong>35,000 جنيه</strong>.
+        </div>
+        <div class="essay-req">
+          <strong>المطلوب:</strong> 1) رأس المال عند التأسيس &nbsp;•&nbsp; 2) قيد تكوين رأس المال &nbsp;•&nbsp; 3) قيد تخفيض رأس المال &nbsp;•&nbsp; 4) قائمة المركز المالي بعد التخفيض.
+        </div>
+        <button type="button" class="btn btn-outline btn-sm essay-toggle-btn">👁️ اعرض الحل والشرح المبسط</button>
+        <div class="essay-solution hidden">
+          <div class="essay-rule">💡 <strong>القاعدة المختصرة:</strong> رأس المال = مجموع الأصول − الالتزامات. وعند تخفيض رأس المال يصبح رأس المال <strong>مديناً</strong> لأن حقوق الملكية تنقص.</div>
+          <div class="essay-step">
+            <div class="essay-step-title">1) رأس المال عند التأسيس</div>
+            <div class="essay-formula">
+              إجمالي الأصول = 150,000 + 40,000 + 60,000 = <strong>250,000 جنيه</strong><br>
+              رأس المال = 250,000 − 30,000 = <span style="color:var(--primary);">220,000 جنيه</span>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">2) قيد تكوين رأس المال (1/1)</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>150,000</td><td>—</td><td class="desc-cell">من مذكورين: حـ/ النقدية</td></tr>
+                  <tr><td>40,000</td><td>—</td><td class="desc-cell">حـ/ الأثاث</td></tr>
+                  <tr><td>60,000</td><td>—</td><td class="desc-cell">حـ/ السيارات</td></tr>
+                  <tr><td>—</td><td>30,000</td><td class="desc-cell">إلى مذكورين: حـ/ الدائنين</td></tr>
+                  <tr><td>—</td><td>220,000</td><td class="desc-cell">حـ/ رأس المال</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">3) قيد تخفيض رأس المال (7/1)</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>35,000</td><td>—</td><td class="desc-cell">من حـ/ رأس المال</td></tr>
+                  <tr><td>—</td><td>35,000</td><td class="desc-cell">إلى حـ/ النقدية</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">4) قائمة المركز المالي بعد التخفيض</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>الأصول</th><th>المبلغ</th><th>الالتزامات وحقوق الملكية</th><th>المبلغ</th></tr></thead>
+                <tbody>
+                  <tr><td class="desc-cell">النقدية (150,000 − 35,000)</td><td>115,000</td><td class="desc-cell">الدائنون</td><td>30,000</td></tr>
+                  <tr><td class="desc-cell">الأثاث</td><td>40,000</td><td class="desc-cell">رأس المال (220,000 − 35,000)</td><td>185,000</td></tr>
+                  <tr><td class="desc-cell">السيارات</td><td>60,000</td><td class="desc-cell"></td><td></td></tr>
+                  <tr class="total-row"><td class="desc-cell">إجمالي الأصول</td><td>215,000</td><td class="desc-cell">إجمالي الالتزامات وحقوق الملكية</td><td>215,000</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- مسألة 3 -->
+      <div class="essay-card">
+        <div class="essay-head">
+          <span class="essay-badge">مسألة 3 • المشتريات والمبيعات والمردودات والمسموحات والخصم</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:700;">الجرد الدوري</span>
+        </div>
+        <div class="essay-given">
+          1. اشترت الشركة بضاعة بالأجل بمبلغ <strong>70,000</strong><br>
+          2. ردت للمورد بضاعة بمبلغ <strong>7,000</strong><br>
+          3. باعت بضاعة بالأجل بمبلغ <strong>120,000</strong> لعميل<br>
+          4. رد العميل بضاعة بمبلغ <strong>10,000</strong><br>
+          5. منحت العميل مسموحات بمبلغ <strong>2,000</strong><br>
+          6. سدد العميل رصيده المتبقي بالنقدية مع خصم نقدي <strong>2%</strong>
+        </div>
+        <div class="essay-req">
+          <strong>المطلوب:</strong> 1) قيد الشراء ورد المشتريات &nbsp;•&nbsp; 2) قيد البيع ورد المبيعات &nbsp;•&nbsp; 3) قيد المسموحات &nbsp;•&nbsp; 4) قيد سداد العميل مع الخصم النقدي.
+        </div>
+        <button type="button" class="btn btn-outline btn-sm essay-toggle-btn">👁️ اعرض الحل والشرح المبسط</button>
+        <div class="essay-solution hidden">
+          <div class="essay-rule">💡 <strong>القاعدة المختصرة:</strong> الخصم النقدي يُحسب دائماً على <strong>الرصيد الصافي المتبقي</strong> بعد خصم المردودات والمسموحات (مش على إجمالي الفاتورة!).</div>
+          <div class="essay-step">
+            <div class="essay-step-title">1) قيد الشراء ورد المشتريات</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>70,000</td><td>—</td><td class="desc-cell">من حـ/ المشتريات</td></tr>
+                  <tr><td>—</td><td>70,000</td><td class="desc-cell">إلى حـ/ الدائنين (الموردين)</td></tr>
+                  <tr><td>7,000</td><td>—</td><td class="desc-cell">من حـ/ الدائنين (الموردين) — رد بضاعة</td></tr>
+                  <tr><td>—</td><td>7,000</td><td class="desc-cell">إلى حـ/ مردودات المشتريات</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">2) قيد البيع ورد المبيعات</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>120,000</td><td>—</td><td class="desc-cell">من حـ/ المدينين (العملاء)</td></tr>
+                  <tr><td>—</td><td>120,000</td><td class="desc-cell">إلى حـ/ المبيعات</td></tr>
+                  <tr><td>10,000</td><td>—</td><td class="desc-cell">من حـ/ مردودات المبيعات</td></tr>
+                  <tr><td>—</td><td>10,000</td><td class="desc-cell">إلى حـ/ المدينين (العملاء)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">3) قيد مسموحات المبيعات</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>2,000</td><td>—</td><td class="desc-cell">من حـ/ مسموحات المبيعات</td></tr>
+                  <tr><td>—</td><td>2,000</td><td class="desc-cell">إلى حـ/ المدينين (العملاء)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">4) قيد سداد العميل مع الخصم النقدي (2%)</div>
+            <div class="essay-formula">
+              • الرصيد المتبقي على العميل = 120,000 − 10,000 − 2,000 = <strong>108,000 جنيه</strong><br>
+              • الخصم المسموح به (2%) = 108,000 × 2% = <strong>2,160 جنيه</strong><br>
+              • صافي النقدية المحصّلة = 108,000 − 2,160 = <span style="color:var(--primary);">105,840 جنيه</span>
+            </div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>105,840</td><td>—</td><td class="desc-cell">من مذكورين: حـ/ النقدية</td></tr>
+                  <tr><td>2,160</td><td>—</td><td class="desc-cell">حـ/ الخصم المسموح به</td></tr>
+                  <tr><td>—</td><td>108,000</td><td class="desc-cell">إلى حـ/ المدينين (العملاء)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- مسألة 4 -->
+      <div class="essay-card">
+        <div class="essay-head">
+          <span class="essay-badge">مسألة 4 • أوراق القبض وأوراق الدفع</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:700;">كمبيالات وخصم بالبنك</span>
+        </div>
+        <div class="essay-given">
+          • في <strong>3/1</strong> استلمت الشركة من عميلها (محمود) كمبيالة قيمتها <strong>30,000</strong> تستحق بعد <strong>3 أشهر</strong> (تستحق 6/1)، لسداد حسابه.<br>
+          • في <strong>4/1</strong> خصمت الكمبيالة في البنك بسعر خصم <strong>10%</strong> في السنة، وعمولة بنكية <strong>1%</strong> من قيمة الكمبيالة.<br>
+          • في <strong>5/1</strong> حررت الشركة كمبيالة لمورد بمبلغ <strong>18,000</strong> تستحق بعد <strong>شهرين</strong>، لسداد حسابه.<br>
+          • في تاريخ الاستحقاق سددت الشركة قيمة الكمبيالة المحررة للمورد بالنقدية.
+        </div>
+        <div class="essay-req">
+          <strong>المطلوب:</strong> 1) قيد استلام الكمبيالة &nbsp;•&nbsp; 2) مصروف الخصم والعمولة والمبلغ المحصل وقيد الخصم &nbsp;•&nbsp; 3) قيد تحرير الكمبيالة للمورد &nbsp;•&nbsp; 4) قيد السداد.
+        </div>
+        <button type="button" class="btn btn-outline btn-sm essay-toggle-btn">👁️ اعرض الحل والشرح المبسط</button>
+        <div class="essay-solution hidden">
+          <div class="essay-rule">💡 <strong>القاعدة المختصرة:</strong> عند خصم الكمبيالة بالبنك، نحسب مصروف الخصم على <strong>المدة المتبقية من تاريخ الخصم لحد الاستحقاق فقط</strong> (من 4/1 إلى 6/1 = <strong>شهرين</strong>).</div>
+          <div class="essay-step">
+            <div class="essay-step-title">1) قيد استلام الكمبيالة من محمود (3/1)</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>30,000</td><td>—</td><td class="desc-cell">من حـ/ أوراق القبض</td></tr>
+                  <tr><td>—</td><td>30,000</td><td class="desc-cell">إلى حـ/ المدينين (محمود)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">2) مصروف الخصم والعمولة والمبلغ المحصّل وقيد الخصم (4/1)</div>
+            <div class="essay-formula">
+              • المدة المتبقية = من 4/1 إلى 6/1 = <strong>2 شهر</strong><br>
+              • مصروف الخصم = 30,000 × 10% × (2 ÷ 12) = <strong>500 جنيه</strong><br>
+              • العمولة البنكية = 30,000 × 1% = <strong>300 جنيه</strong><br>
+              • إجمالي المصاريف = 500 + 300 = <strong>800 جنيه</strong><br>
+              • المبلغ المحصّل بالبنك = 30,000 − 800 = <span style="color:var(--primary);">29,200 جنيه</span>
+            </div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>29,200</td><td>—</td><td class="desc-cell">من مذكورين: حـ/ البنك</td></tr>
+                  <tr><td>500</td><td>—</td><td class="desc-cell">حـ/ مصروف الخصم (آجيو)</td></tr>
+                  <tr><td>300</td><td>—</td><td class="desc-cell">حـ/ عمولة بنكية</td></tr>
+                  <tr><td>—</td><td>30,000</td><td class="desc-cell">إلى حـ/ أوراق القبض</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">3) قيد تحرير الكمبيالة للمورد (5/1)</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>18,000</td><td>—</td><td class="desc-cell">من حـ/ الدائنين (الموردين)</td></tr>
+                  <tr><td>—</td><td>18,000</td><td class="desc-cell">إلى حـ/ أوراق الدفع</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="essay-step">
+            <div class="essay-step-title">4) قيد السداد في تاريخ الاستحقاق (7/1)</div>
+            <div class="essay-tbl-wrap">
+              <table class="journal-tbl">
+                <thead><tr><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead>
+                <tbody>
+                  <tr><td>18,000</td><td>—</td><td class="desc-cell">من حـ/ أوراق الدفع</td></tr>
+                  <tr><td>—</td><td>18,000</td><td class="desc-cell">إلى حـ/ النقدية</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- TAB: HISTORY -->
@@ -2055,6 +2465,8 @@ function openSubject(subjectId, restoreState = true, forceTab = null) {
 
   const gList = currentSubject.glossary || [];
   const gBtn = document.getElementById("tab-btn-glossary");
+  const essayBtn = document.getElementById("tab-btn-essay");
+  if (essayBtn) essayBtn.classList.toggle("hidden", s.id !== "accounting");
   if (gBtn) {
     gBtn.classList.toggle("hidden", gList.length === 0);
     const gc = document.getElementById("tab-glossary-count");
@@ -2179,7 +2591,7 @@ function switchTab(tab, fromRestore = false) {
   document.querySelectorAll(".tab-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.tab === tab);
   });
-  ["study", "exam", "wrong", "bookmarks", "glossary", "history"].forEach(t => {
+  ["study", "exam", "wrong", "bookmarks", "glossary", "essay", "history"].forEach(t => {
     document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
   });
   touchLastState();
@@ -4158,6 +4570,31 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pageshow", () => fetchOfficialLeaderboard(false));
 window.addEventListener("focus", () => fetchOfficialLeaderboard(false));
+
+
+// === أزرار عرض/إخفاء حلول المسائل المقالية ===
+document.querySelectorAll(".essay-toggle-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const sol = btn.nextElementSibling;
+    if (!sol) return;
+    const isHidden = sol.classList.toggle("hidden");
+    btn.textContent = isHidden ? "👁️ اعرض الحل والشرح المبسط" : "🙈 إخفاء الحل";
+  });
+});
+const btnEssayExp = document.getElementById("btn-essay-expand-all");
+if (btnEssayExp) {
+  btnEssayExp.onclick = () => {
+    document.querySelectorAll("#tab-essay .essay-solution").forEach(s => s.classList.remove("hidden"));
+    document.querySelectorAll("#tab-essay .essay-toggle-btn").forEach(b => b.textContent = "🙈 إخفاء الحل");
+  };
+}
+const btnEssayCol = document.getElementById("btn-essay-collapse-all");
+if (btnEssayCol) {
+  btnEssayCol.onclick = () => {
+    document.querySelectorAll("#tab-essay .essay-solution").forEach(s => s.classList.add("hidden"));
+    document.querySelectorAll("#tab-essay .essay-toggle-btn").forEach(b => b.textContent = "👁️ اعرض الحل والشرح المبسط");
+  };
+}
 
 // التشغيل الأولي
 applyPrefs();
